@@ -1,0 +1,17 @@
+QUERIES = [
+("1) Donations by status", "SELECT status, COUNT(*) AS total FROM donation GROUP BY status ORDER BY total DESC;"),
+("2) Donations by city and status", "SELECT city, status, COUNT(*) AS total FROM donation GROUP BY city, status ORDER BY city, total DESC;"),
+("3) Top food types listed", "SELECT food_type, COUNT(*) AS total FROM donation GROUP BY food_type ORDER BY total DESC LIMIT 10;"),
+("4) Expiring in next 24h", "SELECT donation_id, food_type, meal_type, city, expiry_at FROM donation WHERE expiry_at BETWEEN CURRENT_TIMESTAMP AND DATETIME(CURRENT_TIMESTAMP, '+1 day') ORDER BY expiry_at;"),
+("5) Avg hours: listing -> claim (completed only)", "SELECT ROUND(AVG((JULIANDAY(c.claimed_at)-JULIANDAY(d.created_at))*24),2) AS avg_hours FROM claim c JOIN donation d ON c.donation_id=d.donation_id WHERE LOWER(c.status) IN ('completed','claimed');"),
+("6) Claim rate per city", "SELECT d.city, ROUND(100.0*SUM(CASE WHEN LOWER(c.status) IN ('completed','claimed') THEN 1 ELSE 0 END)/COUNT(DISTINCT d.donation_id),2) AS claim_rate_pct FROM donation d LEFT JOIN claim c ON d.donation_id=c.donation_id GROUP BY d.city ORDER BY claim_rate_pct DESC;"),
+("7) Provider performance", "SELECT p.provider_id, p.name, COUNT(DISTINCT d.donation_id) AS listings, SUM(CASE WHEN d.status='claimed' THEN 1 ELSE 0 END) AS claimed, ROUND(100.0*SUM(CASE WHEN d.status='claimed' THEN 1 ELSE 0 END)/NULLIF(COUNT(DISTINCT d.donation_id),0),2) AS claim_rate_pct FROM provider p LEFT JOIN donation d ON p.provider_id=d.provider_id GROUP BY p.provider_id, p.name ORDER BY listings DESC LIMIT 20;"),
+("8) Peak listing hours (by created_at)", "SELECT STRFTIME('%H', created_at) AS hour, COUNT(*) AS listings FROM donation GROUP BY hour ORDER BY listings DESC;"),
+("9) Available quantity by food type", "SELECT food_type, SUM(quantity) AS total_qty FROM donation WHERE status='available' GROUP BY food_type ORDER BY total_qty DESC;"),
+("10) Expired but not marked", "SELECT donation_id, food_type, city, expiry_at FROM donation WHERE status<>'expired' AND expiry_at < CURRENT_TIMESTAMP;"),
+("11) Avg qty per donation by meal type", "SELECT meal_type, ROUND(AVG(quantity),2) AS avg_qty FROM donation GROUP BY meal_type ORDER BY avg_qty DESC;"),
+("12) Repeat providers (>=3 listings)", "SELECT p.provider_id, p.name, COUNT(*) AS listings FROM provider p JOIN donation d ON p.provider_id=d.provider_id GROUP BY p.provider_id, p.name HAVING COUNT(*)>=3 ORDER BY listings DESC;"),
+("13) City-level food-type mix", "SELECT city, food_type, COUNT(*) AS total FROM donation GROUP BY city, food_type ORDER BY city, total DESC;"),
+("14) Soon-to-expire (6h) share by city", "SELECT city, ROUND(100.0*SUM(CASE WHEN expiry_at BETWEEN CURRENT_TIMESTAMP AND DATETIME(CURRENT_TIMESTAMP,'+6 hour') THEN 1 ELSE 0 END)/COUNT(*),2) AS share_pct FROM donation GROUP BY city ORDER BY share_pct DESC;"),
+("15) Hours-to-expiry distribution", "SELECT CAST((JULIANDAY(expiry_at)-JULIANDAY(CURRENT_TIMESTAMP))*24 AS INT) AS hours_to_expiry, COUNT(*) AS donations FROM donation GROUP BY hours_to_expiry ORDER BY hours_to_expiry;"),
+]
